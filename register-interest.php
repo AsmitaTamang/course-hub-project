@@ -1,0 +1,116 @@
+<?php
+require_once 'includes/db-connect.php';
+require_once 'includes/header.php';
+
+$conn = getDBConnection();
+
+// Get programme ID from URL
+$programme_id = isset($_GET['programme']) ? intval($_GET['programme']) : 0;
+$programme_name = "";
+
+// If programme ID is provided, get programme name
+if ($programme_id > 0) {
+    $stmt = $conn->prepare("SELECT ProgrammeName FROM Programmes WHERE ProgrammeID = ?");
+    $stmt->execute([$programme_id]);
+    $programme = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($programme) {
+        $programme_name = $programme['ProgrammeName'];
+    }
+}
+
+// Handle form submission
+$success_message = "";
+$error_message = "";
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $student_name = trim($_POST['student_name']);
+    $email = trim($_POST['email']);
+    $programme_id = intval($_POST['programme_id']);
+    
+    // Basic validation
+    if (empty($student_name) || empty($email) || $programme_id <= 0) {
+        $error_message = "Please fill in all required fields.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error_message = "Please enter a valid email address.";
+    } else {
+        try {
+            // Check if this email is already registered for this programme
+            $stmt = $conn->prepare("SELECT InterestID FROM InterestedStudents WHERE Email = ? AND ProgrammeID = ?");
+            $stmt->execute([$email, $programme_id]);
+            $existing = $stmt->fetch();
+            
+            if ($existing) {
+                $error_message = "This email is already registered for interest in this programme.";
+            } else {
+                // Insert new interest registration
+                $stmt = $conn->prepare("INSERT INTO InterestedStudents (ProgrammeID, StudentName, Email) VALUES (?, ?, ?)");
+                $stmt->execute([$programme_id, $student_name, $email]);
+                
+                $success_message = "Thank you for registering your interest! We'll be in touch with updates about " . htmlspecialchars($programme_name) . ".";
+                
+                // Clear form fields
+                $student_name = "";
+                $email = "";
+            }
+        } catch (PDOException $e) {
+            $error_message = "Sorry, there was an error processing your registration. Please try again.";
+        }
+    }
+}
+?>
+
+<section class="registration-form">
+    <h1>Register Your Interest</h1>
+    
+    <?php if (!empty($programme_name)): ?>
+        <div class="programme-notice">
+            <p>You're registering interest in: <strong><?php echo htmlspecialchars($programme_name); ?></strong></p>
+        </div>
+    <?php endif; ?>
+    
+    <?php if ($success_message): ?>
+        <div class="alert alert-success">
+            <?php echo $success_message; ?>
+        </div>
+        <div class="text-center">
+            <a href="programmes.php" class="btn">Browse More Programmes</a>
+            <a href="index.php" class="btn-secondary">Return to Home</a>
+        </div>
+    <?php else: ?>
+        <?php if ($error_message): ?>
+            <div class="alert alert-error">
+                <?php echo $error_message; ?>
+            </div>
+        <?php endif; ?>
+        
+        <form method="POST" action="register-interest.php" class="interest-form">
+            <input type="hidden" name="programme_id" value="<?php echo $programme_id; ?>">
+            
+            <div class="form-group">
+                <label for="student_name">Full Name *</label>
+                <input type="text" id="student_name" name="student_name" 
+                       value="<?php echo isset($student_name) ? htmlspecialchars($student_name) : ''; ?>" 
+                       required>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input type="email" id="email" name="email" 
+                       value="<?php echo isset($email) ? htmlspecialchars($email) : ''; ?>" 
+                       required>
+                <small>We'll send programme updates to this email address.</small>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-large">Register Interest</button>
+                <a href="programmes.php" class="btn-secondary">Cancel</a>
+            </div>
+            
+            <p class="form-note">
+                By registering, you agree to receive emails about this programme, including open days, application deadlines, and important updates.
+            </p>
+        </form>
+    <?php endif; ?>
+</section>
+
+<?php require_once 'includes/footer.php'; ?>
