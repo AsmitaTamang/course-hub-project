@@ -15,6 +15,10 @@ if ($programme_id > 0) {
     $programme = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($programme) {
         $programme_name = $programme['ProgrammeName'];
+    } else {
+        // If programme doesn't exist, redirect to programmes page
+        header("Location: programmes.php");
+        exit;
     }
 }
 
@@ -40,20 +44,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $existing = $stmt->fetch();
             
             if ($existing) {
-                $error_message = "This email is already registered for interest in this programme.";
+                $error_message = "This email is already registered for this programme. Please use a different email address.";
             } else {
                 // Insert new interest registration
                 $stmt = $conn->prepare("INSERT INTO InterestedStudents (ProgrammeID, StudentName, Email) VALUES (?, ?, ?)");
                 $stmt->execute([$programme_id, $student_name, $email]);
                 
-                $success_message = "Thank you for registering your interest! We'll be in touch with updates about " . htmlspecialchars($programme_name) . ".";
+                $success_message = "Thank you for registering your interest in " . htmlspecialchars($programme_name) . "! We'll be in touch with updates about open days, application deadlines, and programme information.";
                 
                 // Clear form fields
                 $student_name = "";
                 $email = "";
+                $programme_id = 0;
             }
         } catch (PDOException $e) {
-            $error_message = "Sorry, there was an error processing your registration. Please try again.";
+            $error_message = "Sorry, there was an error processing your registration. Please try again later.";
+            // You can log the error for debugging: error_log($e->getMessage());
         }
     }
 }
@@ -62,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <section class="registration-form">
     <h1>Register Your Interest</h1>
     
-    <?php if (!empty($programme_name)): ?>
+    <?php if (!empty($programme_name) && empty($success_message)): ?>
         <div class="programme-notice">
             <p>You're registering interest in: <strong><?php echo htmlspecialchars($programme_name); ?></strong></p>
         </div>
@@ -70,7 +76,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     <?php if ($success_message): ?>
         <div class="alert alert-success">
-            <?php echo $success_message; ?>
+            <h3>Registration Successful!</h3>
+            <p><?php echo $success_message; ?></p>
         </div>
         <div class="text-center">
             <a href="programmes.php" class="btn">Browse More Programmes</a>
@@ -79,7 +86,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php else: ?>
         <?php if ($error_message): ?>
             <div class="alert alert-error">
-                <?php echo $error_message; ?>
+                <h3>Registration Error</h3>
+                <p><?php echo $error_message; ?></p>
             </div>
         <?php endif; ?>
         
@@ -90,24 +98,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="student_name">Full Name *</label>
                 <input type="text" id="student_name" name="student_name" 
                        value="<?php echo isset($student_name) ? htmlspecialchars($student_name) : ''; ?>" 
-                       required>
+                       required
+                       placeholder="Enter your full name">
             </div>
             
             <div class="form-group">
                 <label for="email">Email Address *</label>
                 <input type="email" id="email" name="email" 
                        value="<?php echo isset($email) ? htmlspecialchars($email) : ''; ?>" 
-                       required>
-                <small>We'll send programme updates to this email address.</small>
+                       required
+                       placeholder="your.email@example.com">
+                <small>We'll send programme updates to this email address. Your email will not be shared with third parties.</small>
             </div>
             
             <div class="form-actions">
                 <button type="submit" class="btn btn-large">Register Interest</button>
-                <a href="programmes.php" class="btn-secondary">Cancel</a>
+                <a href="<?php echo $programme_id > 0 ? 'programme-detail.php?id=' . $programme_id : 'programmes.php'; ?>" class="btn-secondary">
+                    <?php echo $programme_id > 0 ? 'Back to Programme' : 'Cancel'; ?>
+                </a>
             </div>
             
             <p class="form-note">
-                By registering, you agree to receive emails about this programme, including open days, application deadlines, and important updates.
+                <small>By registering, you agree to receive emails about this programme, including open days, application deadlines, and important updates. You can unsubscribe at any time.</small>
             </p>
         </form>
     <?php endif; ?>
