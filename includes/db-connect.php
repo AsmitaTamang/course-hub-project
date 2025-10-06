@@ -14,13 +14,7 @@ function getDBConnection() {
     }
 }
 
-// Security function to sanitize user input
-function sanitizeInput($data) {
-    $data = trim($data);
-    $data = stripslashes($data);
-    $data = htmlspecialchars($data, ENT_QUOTES, 'UTF-8');
-    return $data;
-}
+
 
 // Security function to prevent XSS
 function escapeHTML($data) {
