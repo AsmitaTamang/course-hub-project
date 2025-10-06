@@ -23,18 +23,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $level_id = intval($_POST['level_id']);
     $leader_id = intval($_POST['leader_id']);
     $description = trim($_POST['description']);
+    $image_url = trim($_POST['image_url']);
     
     if (empty($programme_name) || empty($description) || $level_id <= 0 || $leader_id <= 0) {
         $error_message = "Please fill in all required fields.";
     } else {
         try {
-            $stmt = $conn->prepare("INSERT INTO Programmes (ProgrammeName, LevelID, ProgrammeLeaderID, Description) VALUES (?, ?, ?, ?)");
-            $stmt->execute([$programme_name, $level_id, $leader_id, $description]);
+            $stmt = $conn->prepare("INSERT INTO Programmes (ProgrammeName, LevelID, ProgrammeLeaderID, Description, ImageURL) VALUES (?, ?, ?, ?, ?)");
+            $stmt->execute([$programme_name, $level_id, $leader_id, $description, $image_url]);
             
             $success_message = "Programme added successfully!";
             
             // Clear form
-            $programme_name = $description = "";
+            $programme_name = $description = $image_url = "";
             
         } catch (PDOException $e) {
             $error_message = "Error adding programme: " . $e->getMessage();
@@ -107,6 +108,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .btn-cancel:hover {
             background: #7f8c8d;
         }
+        
+        .image-preview {
+            margin-top: 0.5rem;
+            text-align: center;
+        }
+        
+        .image-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 5px;
+            border: 2px solid #e9ecef;
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -173,6 +187,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     
                     <div class="form-group">
+                        <label for="image_url">Image URL</label>
+                        <input type="url" id="image_url" name="image_url" 
+                               value="<?php echo isset($image_url) ? htmlspecialchars($image_url) : ''; ?>" 
+                               placeholder="https://example.com/image.jpg"
+                               onchange="previewImage(this.value)">
+                        <small>Optional: Add a programme image URL. You can use <a href="https://unsplash.com" target="_blank">Unsplash</a> for free images.</small>
+                        <div class="image-preview">
+                            <img id="image_preview" src="" alt="Image preview">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
                         <label for="description">Description *</label>
                         <textarea id="description" name="description" required><?php echo isset($description) ? htmlspecialchars($description) : ''; ?></textarea>
                     </div>
@@ -185,5 +211,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </main>
+
+    <script>
+        function previewImage(url) {
+            const preview = document.getElementById('image_preview');
+            if (url) {
+                preview.src = url;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+        
+        // Preview image when page loads if there's already a URL
+        document.addEventListener('DOMContentLoaded', function() {
+            const imageUrl = document.getElementById('image_url').value;
+            if (imageUrl) {
+                previewImage(imageUrl);
+            }
+        });
+    </script>
 </body>
 </html>

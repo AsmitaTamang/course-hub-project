@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '../includes/db-connect.php';
+require_once __DIR__ . '/../includes/db-connect.php';
 
 // Check if admin is logged in
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
@@ -41,13 +41,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $level_id = intval($_POST['level_id']);
     $leader_id = intval($_POST['leader_id']);
     $description = trim($_POST['description']);
+    $image_url = trim($_POST['image_url']);
     
     if (empty($programme_name) || empty($description) || $level_id <= 0 || $leader_id <= 0) {
         $error_message = "Please fill in all required fields.";
     } else {
         try {
-            $stmt = $conn->prepare("UPDATE Programmes SET ProgrammeName = ?, LevelID = ?, ProgrammeLeaderID = ?, Description = ? WHERE ProgrammeID = ?");
-            $stmt->execute([$programme_name, $level_id, $leader_id, $description, $programme_id]);
+            $stmt = $conn->prepare("UPDATE Programmes SET ProgrammeName = ?, LevelID = ?, ProgrammeLeaderID = ?, Description = ?, ImageURL = ? WHERE ProgrammeID = ?");
+            $stmt->execute([$programme_name, $level_id, $leader_id, $description, $image_url, $programme_id]);
             
             $success_message = "Programme updated successfully!";
             
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Programme - Admin Dashboard</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="/course-hub-project/css/style.css">
     <style>
         .form-container {
             max-width: 800px;
@@ -133,6 +134,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 1rem;
             border-radius: 5px;
             margin-bottom: 1.5rem;
+        }
+        
+        .image-preview {
+            margin-top: 0.5rem;
+            text-align: center;
+        }
+        
+        .image-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 5px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .current-image {
+            margin-top: 0.5rem;
+        }
+        
+        .current-image img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 5px;
+            border: 2px solid #e9ecef;
         }
     </style>
 </head>
@@ -211,6 +235,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     
                     <div class="form-group">
+                        <label for="image_url">Image URL</label>
+                        <input type="url" id="image_url" name="image_url" 
+                               value="<?php echo htmlspecialchars($programme['ImageURL']); ?>" 
+                               placeholder="https://example.com/image.jpg"
+                               onchange="previewImage(this.value)">
+                        <small>Optional: Add a programme image URL. You can use <a href="https://unsplash.com" target="_blank">Unsplash</a> for free images.</small>
+                        
+                        <?php if (!empty($programme['ImageURL'])): ?>
+                            <div class="current-image">
+                                <strong>Current Image:</strong>
+                                <img src="<?php echo htmlspecialchars($programme['ImageURL']); ?>" alt="Current programme image">
+                            </div>
+                        <?php endif; ?>
+                        
+                        <div class="image-preview">
+                            <img id="image_preview" src="" alt="Image preview" style="display: none;">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
                         <label for="description">Description *</label>
                         <textarea id="description" name="description" required><?php echo htmlspecialchars($programme['Description']); ?></textarea>
                     </div>
@@ -223,5 +267,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </main>
+
+    <script>
+        function previewImage(url) {
+            const preview = document.getElementById('image_preview');
+            if (url) {
+                preview.src = url;
+                preview.style.display = 'block';
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+        
+        // Preview image when page loads if there's already a URL
+        document.addEventListener('DOMContentLoaded', function() {
+            const imageUrl = document.getElementById('image_url').value;
+            if (imageUrl) {
+                previewImage(imageUrl);
+            }
+        });
+    </script>
 </body>
 </html>

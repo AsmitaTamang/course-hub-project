@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '../includes/db-connect.php';
+require_once __DIR__ . '/../includes/db-connect.php';
 
 // Check if admin is logged in
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
@@ -20,9 +20,9 @@ $total_registrations = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
 $stmt = $conn->query("SELECT COUNT(*) as total FROM Modules");
 $total_modules = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
 
-// Get recent registrations
+// Get recent registrations WITH programme images
 $stmt = $conn->query("
-    SELECT i.*, p.ProgrammeName 
+    SELECT i.*, p.ProgrammeName, p.ImageURL 
     FROM InterestedStudents i 
     JOIN Programmes p ON i.ProgrammeID = p.ProgrammeID 
     ORDER BY i.RegisteredAt DESC 
@@ -37,7 +37,7 @@ $recent_registrations = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - University Course Hub</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="/course-hub-project/css/style.css">
     <style>
         .admin-header {
             background: #2c3e50;
@@ -141,6 +141,28 @@ $recent_registrations = $stmt->fetchAll(PDO::FETCH_ASSOC);
             border-radius: 8px;
             margin: 2rem 0;
         }
+        
+        .programme-image {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .no-image {
+            width: 50px;
+            height: 50px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 2px solid #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-size: 0.7rem;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
@@ -187,6 +209,7 @@ $recent_registrations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <table class="registrations-table">
                     <thead>
                         <tr>
+                            <th>Programme Image</th>
                             <th>Student Name</th>
                             <th>Email</th>
                             <th>Programme</th>
@@ -196,6 +219,17 @@ $recent_registrations = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <tbody>
                         <?php foreach($recent_registrations as $registration): ?>
                             <tr>
+                                <td>
+                                    <?php if (!empty($registration['ImageURL'])): ?>
+                                        <img src="<?php echo htmlspecialchars($registration['ImageURL']); ?>" 
+                                             alt="<?php echo htmlspecialchars($registration['ProgrammeName']); ?>" 
+                                             class="programme-image">
+                                    <?php else: ?>
+                                        <div class="no-image">
+                                            No Image
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?php echo htmlspecialchars($registration['StudentName']); ?></td>
                                 <td><?php echo htmlspecialchars($registration['Email']); ?></td>
                                 <td><?php echo htmlspecialchars($registration['ProgrammeName']); ?></td>

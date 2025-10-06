@@ -1,10 +1,11 @@
+
 <?php
 require_once 'includes/db-connect.php';
 require_once 'includes/header.php';
 
 $conn = getDBConnection();
 
-// Get programme ID from URL
+// Get programme ID from URL - Enhanced security
 $programme_id = isset($_GET['programme']) ? intval($_GET['programme']) : 0;
 $programme_name = "";
 
@@ -27,15 +28,18 @@ $success_message = "";
 $error_message = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $student_name = trim($_POST['student_name']);
-    $email = trim($_POST['email']);
-    $programme_id = intval($_POST['programme_id']);
+    // Sanitize all inputs using your security function :cite[2]:cite[4]
+    $student_name = sanitizeInput($_POST['student_name']);
+    $email = sanitizeInput($_POST['email']);
+    $programme_id = intval($_POST['programme_id']); // intval for numbers
     
-    // Basic validation
+    // Enhanced validation
     if (empty($student_name) || empty($email) || $programme_id <= 0) {
         $error_message = "Please fill in all required fields.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error_message = "Please enter a valid email address.";
+    } elseif (!preg_match("/^[a-zA-Z ]*$/", $student_name)) {
+        $error_message = "Name can only contain letters and spaces.";
     } else {
         try {
             // Check if this email is already registered for this programme
@@ -50,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt = $conn->prepare("INSERT INTO InterestedStudents (ProgrammeID, StudentName, Email) VALUES (?, ?, ?)");
                 $stmt->execute([$programme_id, $student_name, $email]);
                 
-                $success_message = "Thank you for registering your interest in " . htmlspecialchars($programme_name) . "! We'll be in touch with updates about open days, application deadlines, and programme information.";
+                $success_message = "Thank you for registering your interest in " . escapeHTML($programme_name) . "! We'll be in touch with updates about open days, application deadlines, and programme information.";
                 
                 // Clear form fields
                 $student_name = "";
@@ -70,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     <?php if (!empty($programme_name) && empty($success_message)): ?>
         <div class="programme-notice">
-            <p>You're registering interest in: <strong><?php echo htmlspecialchars($programme_name); ?></strong></p>
+            <p>You're registering interest in: <strong><?php echo escapeHTML($programme_name); ?></strong></p>
         </div>
     <?php endif; ?>
     
@@ -87,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if ($error_message): ?>
             <div class="alert alert-error">
                 <h3>Registration Error</h3>
-                <p><?php echo $error_message; ?></p>
+                <p><?php echo escapeHTML($error_message); ?></p>
             </div>
         <?php endif; ?>
         
@@ -97,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="form-group">
                 <label for="student_name">Full Name *</label>
                 <input type="text" id="student_name" name="student_name" 
-                       value="<?php echo isset($student_name) ? htmlspecialchars($student_name) : ''; ?>" 
+                       value="<?php echo isset($student_name) ? escapeHTML($student_name) : ''; ?>" 
                        required
                        placeholder="Enter your full name">
             </div>
@@ -105,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="form-group">
                 <label for="email">Email Address *</label>
                 <input type="email" id="email" name="email" 
-                       value="<?php echo isset($email) ? htmlspecialchars($email) : ''; ?>" 
+                       value="<?php echo isset($email) ? escapeHTML($email) : ''; ?>" 
                        required
                        placeholder="your.email@example.com">
                 <small>We'll send programme updates to this email address. Your email will not be shared with third parties.</small>
@@ -126,3 +130,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </section>
 
 <?php require_once 'includes/footer.php'; ?>
+

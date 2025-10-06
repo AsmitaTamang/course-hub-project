@@ -467,3 +467,169 @@ footer {
 .text-center .btn-secondary {
     margin: 0 0.5rem;
 }
+/* ==================== */
+/* MOBILE RESPONSIVE DESIGN */
+/* ==================== */
+
+@media (max-width: 768px) {
+    /* 1. Container and Base Layout */
+    .container {
+        padding: 0 15px;
+    }
+    
+    /* 2. Navigation - Stack vertically */
+    .admin-nav {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .admin-nav ul {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    nav ul {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    nav a {
+        display: block;
+        text-align: center;
+        margin: 0.25rem 0;
+    }
+    
+    /* 3. Dashboard Statistics - Stack cards */
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .stat-card {
+        padding: 1.5rem;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+    }
+    
+    /* 4. Programme Cards - Full width on mobile */
+    .programme-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .programme-card-large {
+        padding: 1.5rem;
+    }
+    
+    .programme-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .programme-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .programme-actions .btn,
+    .programme-actions .btn-secondary {
+        width: 100%;
+        text-align: center;
+        margin: 0.25rem 0;
+    }
+    
+    /* 5. Tables - Better scrolling */
+    .recent-registrations,
+    .registrations-table-container {
+        overflow-x: auto;
+    }
+    
+    .registrations-table {
+        min-width: 600px;
+    }
+    
+    .programmes-table {
+        min-width: 700px;
+    }
+    
+    /* 6. Forms - Better spacing */
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .form-actions .btn,
+    .form-actions .btn-cancel {
+        width: 100%;
+        margin: 0.25rem 0;
+    }
+    
+    /* 7. Search and Filters */
+    .search-form {
+        flex-direction: column;
+    }
+    
+    .filter-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .btn-filter {
+        width: 100%;
+        text-align: center;
+        margin: 0.25rem 0;
+    }
+    
+    /* 8. Header and Welcome Messages */
+    .welcome-message {
+        padding: 1rem;
+        margin: 1rem 0;
+    }
+    
+    .page-header {
+        padding: 1.5rem 0;
+    }
+    
+    /* 9. Action Buttons in Tables */
+    .action-buttons {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .btn-edit,
+    .btn-delete {
+        width: 100%;
+        text-align: center;
+        padding: 8px;
+    }
+}
+
+/* Extra small phones */
+@media (max-width: 480px) {
+    .container {
+        padding: 0 10px;
+    }
+    
+    .programme-card-large {
+        padding: 1rem;
+    }
+    
+    .stat-card {
+        padding: 1rem;
+    }
+    
+    h1 {
+        font-size: 1.5rem;
+    }
+    
+    h2 {
+        font-size: 1.3rem;
+    }
+    
+    .admin-nav h1 {
+        font-size: 1.3rem;
+        text-align: center;
+    }
+}

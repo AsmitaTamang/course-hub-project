@@ -1,5 +1,15 @@
 <?php
+// Enhanced session security at the very top
 session_start();
+
+// Regenerate session ID to prevent fixation
+session_regenerate_id(true);
+
+// Set secure session parameters
+ini_set('session.cookie_httponly', 1);
+ini_set('session.cookie_secure', 1); // Use if you have HTTPS
+ini_set('session.use_strict_mode', 1);
+
 require_once '../includes/db-connect.php';
 
 // If user is already logged in, redirect to dashboard
@@ -12,11 +22,15 @@ $error_message = "";
 
 // Handle login form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
+    // Sanitize input using your security function
+    $username = sanitizeInput($_POST['username']);
+    $password = trim($_POST['password']); // Keep password raw for verification
     
+    // Enhanced validation
     if (empty($username) || empty($password)) {
         $error_message = "Please enter both username and password.";
+    } elseif (!preg_match("/^[a-zA-Z0-9_]*$/", $username)) {
+        $error_message = "Username can only contain letters, numbers, and underscores.";
     } else {
         try {
             $conn = getDBConnection();
@@ -25,18 +39,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $admin = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if ($admin && password_verify($password, $admin['PasswordHash'])) {
-                // Login successful
+                // Login successful - set comprehensive session data
                 $_SESSION['admin_logged_in'] = true;
                 $_SESSION['admin_id'] = $admin['AdminID'];
                 $_SESSION['admin_username'] = $admin['Username'];
+                $_SESSION['login_time'] = time();
+                $_SESSION['user_agent'] = $_SERVER['HTTP_USER_AGENT'];
+                $_SESSION['ip_address'] = $_SERVER['REMOTE_ADDR'];
+                
+                // Regenerate session ID after login to prevent fixation
+                session_regenerate_id(true);
                 
                 header("Location: dashboard.php");
                 exit;
             } else {
+                // Generic error message to prevent username enumeration
                 $error_message = "Invalid username or password.";
+                // Add delay to prevent timing attacks (simple implementation)
+                usleep(rand(100000, 2000000)); // 0.1 to 2 seconds delay
             }
         } catch (PDOException $e) {
             $error_message = "Login failed. Please try again.";
+            // Log the actual error for debugging but don't show to users
+            error_log("Login error: " . $e->getMessage());
         }
     }
 }
@@ -107,10 +132,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-radius: 5px;
             font-size: 1rem;
             cursor: pointer;
+            transition: background 0.3s;
         }
         
         .login-btn:hover {
             background: #2980b9;
+        }
+        
+        .login-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
         }
         
         .demo-credentials {
@@ -119,6 +150,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-radius: 5px;
             margin-top: 1.5rem;
             font-size: 0.9rem;
+            border-left: 4px solid #3498db;
+        }
+        
+        .alert {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .alert-error {
+            background: #fee;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+        }
+        
+        .security-notice {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-align: center;
+            margin-top: 1rem;
         }
     </style>
 </head>
@@ -128,21 +180,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h1 class="login-title">Admin Login</h1>
             
             <?php if ($error_message): ?>
-                <div class="alert alert-error" style="margin-bottom: 1.5rem;">
-                    <?php echo $error_message; ?>
+                <div class="alert alert-error">
+                    <?php echo escapeHTML($error_message); ?>
                 </div>
             <?php endif; ?>
             
-            <form method="POST" action="login.php" class="login-form">
+            <form method="POST" action="login.php" class="login-form" autocomplete="on">
                 <div class="form-group">
                     <label for="username">Username</label>
                     <input type="text" id="username" name="username" required 
-                           value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>">
+                           autocomplete="username"
+                           value="<?php echo isset($_POST['username']) ? escapeHTML($_POST['username']) : ''; ?>">
                 </div>
                 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required>
+                    <input type="password" id="password" name="password" required 
+                           autocomplete="current-password">
                 </div>
                 
                 <button type="submit" class="login-btn">Login</button>
@@ -151,6 +205,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <strong>Demo Credentials:</strong><br>
                     Username: <code>admin</code><br>
                     Password: <code>admin123</code>
+                </div>
+                
+                <div class="security-notice">
+                    🔒 Secure admin access only
                 </div>
             </form>
         </div>

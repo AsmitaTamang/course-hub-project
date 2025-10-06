@@ -1,225 +1,113 @@
 <?php
-session_start();
-require_once '../includes/db-connect.php';
-
-// Check if admin is logged in
-if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
-    header("Location: login.php");
-    exit;
-}
+require_once 'includes/db-connect.php';
+require_once 'includes/header.php';
 
 $conn = getDBConnection();
 
-// Handle programme deletion
-if (isset($_GET['delete'])) {
-    $programme_id = intval($_GET['delete']);
-    
-    try {
-        // First delete related records to avoid foreign key constraints
-        $stmt = $conn->prepare("DELETE FROM ProgrammeModules WHERE ProgrammeID = ?");
-        $stmt->execute([$programme_id]);
-        
-        $stmt = $conn->prepare("DELETE FROM InterestedStudents WHERE ProgrammeID = ?");
-        $stmt->execute([$programme_id]);
-        
-        // Then delete the programme
-        $stmt = $conn->prepare("DELETE FROM Programmes WHERE ProgrammeID = ?");
-        $stmt->execute([$programme_id]);
-        
-        $success_message = "Programme deleted successfully!";
-    } catch (PDOException $e) {
-        $error_message = "Error deleting programme: " . $e->getMessage();
-    }
-}
+// Check if we're filtering by level or searching
+$level_filter = isset($_GET['level']) ? $_GET['level'] : '';
+$search_term = isset($_GET['search']) ? trim($_GET['search']) : '';
 
-// Get all programmes with their levels and leaders
-$stmt = $conn->prepare("
+// Build the SQL query
+$sql = "
     SELECT p.*, l.LevelName, s.Name as LeaderName 
     FROM Programmes p 
     LEFT JOIN Levels l ON p.LevelID = l.LevelID 
     LEFT JOIN Staff s ON p.ProgrammeLeaderID = s.StaffID 
-    ORDER BY p.ProgrammeName
-");
-$stmt->execute();
+    WHERE 1=1
+";
+
+$params = [];
+
+if ($level_filter && in_array($level_filter, ['1', '2'])) {
+    $sql .= " AND p.LevelID = ?";
+    $params[] = $level_filter;
+}
+
+if (!empty($search_term)) {
+    $sql .= " AND (p.ProgrammeName LIKE ? OR p.Description LIKE ?)";
+    $search_like = "%$search_term%";
+    $params[] = $search_like;
+    $params[] = $search_like;
+}
+
+$sql .= " ORDER BY l.LevelID, p.ProgrammeName";
+
+$stmt = $conn->prepare($sql);
+$stmt->execute($params);
 $programmes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Programmes - Admin Dashboard</title>
-    <link rel="stylesheet" href="../css/style.css">
-    <style>
-        .page-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin: 2rem 0;
-        }
-        
-        .add-btn {
-            background: #27ae60;
-            color: white;
-            padding: 10px 20px;
-            text-decoration: none;
-            border-radius: 5px;
-            display: inline-block;
-        }
-        
-        .add-btn:hover {
-            background: #219653;
-        }
-        
-        .programmes-table {
-            width: 100%;
-            border-collapse: collapse;
-            background: white;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-        
-        .programmes-table th,
-        .programmes-table td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #e9ecef;
-        }
-        
-        .programmes-table th {
-            background: #f8f9fa;
-            font-weight: bold;
-            color: #2c3e50;
-        }
-        
-        .action-buttons {
-            display: flex;
-            gap: 0.5rem;
-        }
-        
-        .btn-edit {
-            background: #3498db;
-            color: white;
-            padding: 5px 10px;
-            text-decoration: none;
-            border-radius: 3px;
-            font-size: 0.8rem;
-        }
-        
-        .btn-delete {
-            background: #e74c3c;
-            color: white;
-            padding: 5px 10px;
-            text-decoration: none;
-            border-radius: 3px;
-            font-size: 0.8rem;
-        }
-        
-        .btn-edit:hover {
-            background: #2980b9;
-        }
-        
-        .btn-delete:hover {
-            background: #c0392b;
-        }
-        
-        .level-badge {
-            padding: 0.25rem 0.75rem;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: bold;
-        }
-        
-        .level-undergrad {
-            background: #e8f4fd;
-            color: #3498db;
-        }
-        
-        .level-postgrad {
-            background: #f0e8fd;
-            color: #9b59b6;
-        }
-        
-        .no-data {
-            text-align: center;
-            padding: 2rem;
-            color: #7f8c8d;
-        }
-    </style>
-</head>
-<body>
-    <header class="admin-header">
-        <div class="container">
-            <nav class="admin-nav">
-                <h1>Manage Programmes</h1>
-                <ul>
-                    <li><a href="dashboard.php">Dashboard</a></li>
-                    <li><a href="programmes.php" style="background: #34495e;">Manage Programmes</a></li>
-                    <li><a href="registrations.php">View Registrations</a></li>
-                    <li><a href="logout.php" class="logout-btn">Logout</a></li>
-                </ul>
-            </nav>
+<section class="page-header">
+    <h1>All Programmes</h1>
+    <p>Browse our undergraduate and postgraduate courses</p>
+</section>
+
+<section class="filters">
+    <div class="search-box">
+        <form method="GET" action="programmes.php" class="search-form">
+            <input type="text" name="search" placeholder="Search programmes..." 
+                   value="<?php echo isset($_GET['search']) ? htmlspecialchars($_GET['search']) : ''; ?>">
+            <button type="submit">🔍 Search</button>
+        </form>
+    </div>
+    
+    <div class="filter-buttons">
+        <a href="programmes.php" class="btn-filter <?php echo empty($level_filter) && empty($_GET['search']) ? 'active' : ''; ?>">All Programmes</a>
+        <a href="programmes.php?level=1" class="btn-filter <?php echo $level_filter == '1' ? 'active' : ''; ?>">Undergraduate</a>
+        <a href="programmes.php?level=2" class="btn-filter <?php echo $level_filter == '2' ? 'active' : ''; ?>">Postgraduate</a>
+    </div>
+</section>
+
+<?php if (!empty($search_term)): ?>
+    <div class="search-results-info">
+        Search results for: "<strong><?php echo htmlspecialchars($search_term); ?></strong>" 
+        (<?php echo count($programmes); ?> programme<?php echo count($programmes) != 1 ? 's' : ''; ?> found)
+        <a href="programmes.php" style="margin-left: 1rem;">✕ Clear search</a>
+    </div>
+<?php endif; ?>
+
+<section class="programmes-list">
+    <?php if (count($programmes) > 0): ?>
+        <div class="programme-cards">
+            <?php foreach($programmes as $programme): ?>
+                <div class="programme-card-large">
+                    <?php if (!empty($programme['ImageURL'])): ?>
+                        <div class="programme-image">
+                            <img src="<?php echo htmlspecialchars($programme['ImageURL']); ?>" alt="<?php echo htmlspecialchars($programme['ProgrammeName']); ?>">
+                        </div>
+                    <?php endif; ?>
+                    
+                    <div class="programme-header">
+                        <h3><?php echo htmlspecialchars($programme['ProgrammeName']); ?></h3>
+                        <span class="level-badge <?php echo $programme['LevelID'] == 1 ? 'undergrad' : 'postgrad'; ?>">
+                            <?php echo htmlspecialchars($programme['LevelName']); ?>
+                        </span>
+                    </div>
+                    
+                    <p class="programme-description"><?php echo htmlspecialchars($programme['Description']); ?></p>
+                    
+                    <div class="programme-details">
+                        <p><strong>Programme Leader:</strong> <?php echo htmlspecialchars($programme['LeaderName']); ?></p>
+                    </div>
+                    
+                    <div class="programme-actions">
+                        <a href="programme-detail.php?id=<?php echo $programme['ProgrammeID']; ?>" class="btn">View Details</a>
+                        <a href="register-interest.php?programme=<?php echo $programme['ProgrammeID']; ?>" class="btn-secondary">Register Interest</a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
         </div>
-    </header>
-
-    <main class="container">
-        <div class="welcome-message">
-            <h2>Programme Management</h2>
-            <p>View, edit, and delete academic programmes.</p>
-        </div>
-
-        <?php if (isset($success_message)): ?>
-            <div class="alert alert-success">
-                <?php echo $success_message; ?>
-            </div>
-        <?php endif; ?>
-        
-        <?php if (isset($error_message)): ?>
-            <div class="alert alert-error">
-                <?php echo $error_message; ?>
-            </div>
-        <?php endif; ?>
-
-        <div class="page-actions">
-            <h3>All Programmes (<?php echo count($programmes); ?>)</h3>
-            <a href="add-programme.php" class="add-btn">+ Add New Programme</a>
-        </div>
-
-        <div class="recent-registrations">
-            <?php if (count($programmes) > 0): ?>
-                <table class="programmes-table">
-                    <thead>
-                        <tr>
-                            <th>Programme Name</th>
-                            <th>Level</th>
-                            <th>Programme Leader</th>
-                            <th>Description</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach($programmes as $programme): ?>
-                            <tr>
-                                <td><strong><?php echo htmlspecialchars($programme['ProgrammeName']); ?></strong></td>
-                                <td>
-                                    <span class="level-badge <?php echo $programme['LevelID'] == 1 ? 'level-undergrad' : 'level-postgrad'; ?>">
-                                        <?php echo htmlspecialchars($programme['LevelName']); ?>
-                                    </span>
-                                </td>
-                                <td><?php echo htmlspecialchars($programme['LeaderName']); ?></td>
-                                <td><?php echo substr(htmlspecialchars($programme['Description']), 0, 100) . '...'; ?></td>
-                                <td class="action-buttons">
-                                    <a href="edit-programme.php?id=<?php echo $programme['ProgrammeID']; ?>" class="btn-edit">Edit</a>
-                                    <a href="programmes.php?delete=<?php echo $programme['ProgrammeID']; ?>" class="btn-delete" onclick="return confirm('Are you sure you want to delete this programme? This will also delete all student registrations for this programme.')">Delete</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+    <?php else: ?>
+        <p class="no-results">
+            <?php if (!empty($search_term)): ?>
+                No programmes found for "<?php echo htmlspecialchars($search_term); ?>". 
+                <a href="programmes.php">View all programmes</a>
             <?php else: ?>
-                <p class="no-data">No programmes found. <a href="add-programme.php">Add your first programme</a>.</p>
+                No programmes found.
             <?php endif; ?>
-        </div>
-    </main>
-</body>
-</html>
+        </p>
+    <?php endif; ?>
+</section>
+
+<?php require_once 'includes/footer.php'; ?>
