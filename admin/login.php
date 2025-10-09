@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login - University Course Hub</title>
+    <title>Admin Login - Nordasian University </title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
         .login-container {
@@ -172,11 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 <button type="submit" class="login-btn">Login</button>
                 
-                <div class="demo-credentials">
-                    <strong>Demo Credentials:</strong><br>
-                    Username: <code>admin</code><br>
-                    Password: <code>admin123</code>
-                </div>
+                
             </form>
         </div>
     </div>

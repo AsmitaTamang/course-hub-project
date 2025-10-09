@@ -1,7 +1,7 @@
     </main>
     <footer>
         <div class="container">
-            <p>&copy; 2025 University Course Hub</p>
+            <p>&copy; 2025 Nordasian University </p>
         </div>
     </footer>
 </body>

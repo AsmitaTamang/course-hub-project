@@ -36,7 +36,7 @@ $recent_registrations = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - University Course Hub</title>
+    <title>Admin Dashboard - Nordasian University </title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
         .admin-header {
