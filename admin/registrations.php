@@ -10,10 +10,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 
 $conn = getDBConnection();
 
-// Function to sanitize input
-function sanitizeInput($data) {
-    return htmlspecialchars(strip_tags(trim($data)));
-}
+
 
 // Update this section in register-interest.php
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

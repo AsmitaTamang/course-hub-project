@@ -1,4 +1,5 @@
 <?php
+
 session_start();
 require_once __DIR__ . '/../includes/db-connect.php';
 
@@ -70,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Programme - Admin Dashboard</title>
-    <link rel="stylesheet" href="/course-hub-project/css/style.css">
+    <link rel="stylesheet" href="../css/style.css">
     <style>
         .form-container {
             max-width: 800px;
